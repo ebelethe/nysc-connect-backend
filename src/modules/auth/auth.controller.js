@@ -53,15 +53,23 @@ export const verifyOtp = async (req, res) => {
     }
 
     const result = await verifySignupOtp({ userId, code, channel });
+    //Ask the verification status whether both channels are now done
+    const status=await getVerificationStatus(userId);
+     const bothVerified=status.emailVerified && status.phoneVerified;
 
-    let message = `${channel} verified. As a landlord, please complete identity verification (ID + selfie) before you can list a property`;
-    if (result.fullyVerified) {
-      message =
-        result.role === "landlord"
-          ? "Account verified! As a landlord, please complete identity verification (ID + selfie) before you can list properties."
-          : "Account fully verified!";
-    }
+     const verifiedLabel= channel === "email"? "Email": "Phone number";
+     const remainingLabel= channel ==="email"? "phone number":"email";
 
+     let message;
+     if(!bothVerified){
+      message =`${verifiedLabel} verified. please complete your ${remainingLabel} verification`;
+     }else if (status.role === "landlord")
+     {
+     message="Account verified! As a landlord, please complete identity verification (ID + selfie) before you can list properties.";
+     }else {
+       message= "Account fully verified!";
+     }
+     
     return res.status(200).json({ success: true, message, data: result });
   } catch (err) {
     return res.status(400).json({ success: false, message: err.message });

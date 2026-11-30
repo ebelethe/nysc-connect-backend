@@ -5,11 +5,11 @@ import pool from "../../config/storage.js";
 // ============================
 
 // Create a new listing (as draft or pending_review, depending on landlord's choice)
-export const createListing = async ({ landlordId, price, LGA, address, roomType, description, amenities, status }) => {
+export const createListing = async ({ landlordId, price, LGA, address, roomType, description, amenities, status, latitude, longitude }) => {
   const [result] = await pool.query(
-    `INSERT INTO listings (landlordId, price, LGA, address, roomType, description, amenities, status)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-    [landlordId, price, LGA, address, roomType, description, amenities, status]
+    `INSERT INTO listings (landlordId, price, LGA, address, roomType, description, amenities, status, latitude, longitude)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [landlordId, price, LGA, address, roomType, description, amenities, status, latitude, longitude]
   );
   return result.insertId;
 };
@@ -59,10 +59,10 @@ export const searchListings = async ({ LGA, minPrice, maxPrice, roomType }) => {
 };
 
 // Update a listing's own details (landlord editing their property)
-export const updateListing = async (id, { price, LGA, address, roomType, description, amenities }) => {
+export const updateListing = async (id, { price, LGA, address, roomType, description, amenities, latitude, longitude }) => {
   await pool.query(
     `UPDATE listings
-     SET price = ?, LGA = ?, address = ?, roomType = ?, description = ?, amenities = ?
+     SET price = ?, LGA = ?, address = ?, roomType = ?, description = ?, amenities = ?, latitude =?, longitude =?
      WHERE id = ?`,
     [price, LGA, address, roomType, description, amenities, id]
   );
