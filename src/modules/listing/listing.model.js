@@ -9,7 +9,7 @@ export const createListing = async ({ landlordId, price, LGA, address, roomType,
   const [result] = await pool.query(
     `INSERT INTO listings (landlordId, price, LGA, address, roomType, description, amenities, status, latitude, longitude)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    [landlordId, price, LGA, address, roomType, description, amenities, status, latitude, longitude]
+    [landlordId, price, LGA, address, roomType, description, amenities, status, latitude ?? null, longitude ?? null]
   );
   return result.insertId;
 };
@@ -64,15 +64,15 @@ export const updateListing = async (id, { price, LGA, address, roomType, descrip
     `UPDATE listings
      SET price = ?, LGA = ?, address = ?, roomType = ?, description = ?, amenities = ?, latitude =?, longitude =?
      WHERE id = ?`,
-    [price, LGA, address, roomType, description, amenities, id]
+    [price, LGA, address, roomType, description, amenities, latitude ?? null, longitude ?? null, id]
   );
 };
 
 // Update just the status (draft -> pending_review -> active, or rented/suspended/rejected)
-export const updateListingStatus = async (id, status) => {
+export const updateListingStatus = async (id, status, adminNote=null) => {
   await pool.query(
-    `UPDATE listings SET status = ? WHERE id = ?`,
-    [status, id]
+    `UPDATE listings SET status = ?, adminNote = ? WHERE id = ?`,
+    [status, adminNote, id]
   );
 };
 
@@ -122,3 +122,46 @@ export const deleteListingPhoto = async (photoId) => {
     [photoId]
   );
 };
+
+// Active listings within radiusKm of a point, nearest first (Haversine formula)
+export const findNearbyListings = async ({ lat, lng, radiusKm }) => {
+  const [rows] = await pool.query(
+    `SELECT * FROM (
+       SELECT l.*, (
+         6371 * ACOS(
+           COS(RADIANS(?)) * COS(RADIANS(latitude)) * COS(RADIANS(longitude) - RADIANS(?))
+           + SIN(RADIANS(?)) * SIN(RADIANS(latitude))
+         )
+       ) AS distanceKm
+       FROM listings l
+       WHERE status = 'active' AND deletedAt IS NULL
+         AND latitude IS NOT NULL AND longitude IS NOT NULL
+     ) nearby
+     WHERE distanceKm <= ?
+     ORDER BY distanceKm ASC`,
+    [lat, lng, lat, radiusKm]
+  );
+  return rows;
+};
+
+export const findListingsByStatus = async (status) => {
+  const [rows] = await pool.query(
+    `SELECT l.*, u.fullName AS landlordName
+     FROM listings l
+     JOIN landlords ld ON ld.id = l.landlordId
+     JOIN users u ON u.id = ld.userId
+     WHERE l.status = ? AND l.deletedAt IS NULL
+     ORDER BY l.createdAt ASC`,
+    [status]
+  );
+  return rows;
+};
+
+
+export const updateListingBadge = async (id, badge) => {
+  await pool.query(`UPDATE listings SET badge = ? WHERE id = ?`, [badge, id]);
+};
+
+
+
+

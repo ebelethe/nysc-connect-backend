@@ -234,7 +234,3 @@ ALTER TABLE corps_members
   ALTER TABLE landlords ADD COLUMN rejectionReason TEXT NULL;
    ALTER TABLE landlords CHANGE COLUMN verificationStatus idVerificationStatus ENUM('pending', 'verified', 'rejected') NOT NULL DEFAULT 'pending';
    ALTER TABLE landlords MODIFY COLUMN idVerificationStatus ENUM( 'not_submitted', 'pending', 'verified', 'rejected') NOT NULL DEFAULT 'not_submitted';
-
-ALTER TABLE listings
-ADD COLUMN latitude DECIMAL(10,8) NULL,
-ADD COLUMN longitude DECIMAL(11,8) NULL;

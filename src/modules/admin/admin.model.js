@@ -43,3 +43,11 @@ export const resolveReport = async (id) => {
     [id]
   );
 };
+
+export const createAuditLog = async ({ adminUserId, actionType, targetType, targetId, previousStatus, newStatus, reason, caseId, success = true }) => {
+  await pool.query(
+    `INSERT INTO admin_audit_logs (adminUserId, actionType, targetType, targetId, previousStatus, newStatus, reason, caseId, success)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [adminUserId, actionType, targetType, targetId, previousStatus ?? null, newStatus ?? null, reason ?? null, caseId ?? null, success]
+  );
+};
